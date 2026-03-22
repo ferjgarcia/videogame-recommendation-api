@@ -48,10 +48,10 @@ def obtener_usuario(usuario_id: int):
         Si no existe: JSON con error y código 404.
     """
     for i in range(len(USUARIOS)):
-        if usuario_id in USUARIOS[i].values():
+        if usuario_id in USUARIOS[i].values():  # Buscamos el id en la lista de usuarios
             return jsonify(USUARIOS[i]), 200
     else:
-        return jsonify("error: No encontrado"), 404
+        return jsonify({"error": "No encontrado"}), 404     # Si no lo encontramos, devuelvo error
 
 
 def crear_usuario():
@@ -90,18 +90,14 @@ def actualizar_usuario(usuario_id: int):
     Returns:
         Response: JSON del usuario actualizado y 200; 404 si no existe, 400 si body inválido.
     """
-    if not request.json or "nombre" not in request.json:
+    if not request.json or "nombre" not in request.json:        # Evaluo la legalidad de los datos
         return jsonify({"error": "Datos inválidos: se requiere nombre"}), 400
     for i in range(len(USUARIOS)):
-        if usuario_id in USUARIOS[i].values():
-            position_in_list = i
-            break
-        else:
-            return jsonify({"error": "El usuario no existe"}), 404
-    nuevo_nombre = request.json["nombre"]
-    USUARIOS[position_in_list]["nombre"] = nuevo_nombre
-
-    return jsonify({"error": "No implementado"}), 200
+        if usuario_id in USUARIOS[i].values():      # Si el usuario existe:
+            USUARIOS[i]["nombre"] = request.json["nombre"]
+            _persist_usuarios()     
+            return jsonify(USUARIOS[i]), 200
+    return jsonify({"error": "El usuario no existe"}), 404
 
 
 def eliminar_usuario(usuario_id: int):
@@ -115,7 +111,9 @@ def eliminar_usuario(usuario_id: int):
     """
     for i in range(len(USUARIOS)):
         if usuario_id in USUARIOS[i].values():
-            USUARIOS.pop(i)
-            del LISTAS_JUEGOS[usuario_id]
-            return jsonify({"Usuario eliminado correctamente"}), 200
+            USUARIOS.pop(i)                                 # Elimino el usuario
+            del LISTAS_JUEGOS[usuario_id]                   # Elimino su lista de juegos
+            _persist_usuarios()
+            _persist_listas()
+            return jsonify({"mensaje": "Usuario eliminado correctamente"}), 200
     return jsonify({"error": "El usuario no existe"}), 404
