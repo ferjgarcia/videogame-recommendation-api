@@ -34,7 +34,7 @@ def listar_usuarios():
         Response: JSON con la lista de usuarios (cada uno con id y nombre).
         Código 200.
     """
-    return jsonify({"error": "No implementado"}), 501
+    return jsonify(USUARIOS), 200 
 
 
 def obtener_usuario(usuario_id: int):
@@ -47,7 +47,11 @@ def obtener_usuario(usuario_id: int):
         Response: JSON del usuario (id, nombre) si existe; 200.
         Si no existe: JSON con error y código 404.
     """
-    return jsonify({"error": "No implementado"}), 501
+    for i in range(len(USUARIOS)):
+        if usuario_id in USUARIOS[i].values():
+            return jsonify(USUARIOS[i]), 200
+    else:
+        return jsonify("error: No encontrado"), 404
 
 
 def crear_usuario():
@@ -86,7 +90,18 @@ def actualizar_usuario(usuario_id: int):
     Returns:
         Response: JSON del usuario actualizado y 200; 404 si no existe, 400 si body inválido.
     """
-    return jsonify({"error": "No implementado"}), 501
+    if not request.json or "nombre" not in request.json:
+        return jsonify({"error": "Datos inválidos: se requiere nombre"}), 400
+    for i in range(len(USUARIOS)):
+        if usuario_id in USUARIOS[i].values():
+            position_in_list = i
+            break
+        else:
+            return jsonify({"error": "El usuario no existe"}), 404
+    nuevo_nombre = request.json["nombre"]
+    USUARIOS[position_in_list]["nombre"] = nuevo_nombre
+
+    return jsonify({"error": "No implementado"}), 200
 
 
 def eliminar_usuario(usuario_id: int):
@@ -98,4 +113,9 @@ def eliminar_usuario(usuario_id: int):
     Returns:
         Response: JSON con mensaje de éxito y 200; 404 si el usuario no existe.
     """
-    return jsonify({"error": "No implementado"}), 501
+    for i in range(len(USUARIOS)):
+        if usuario_id in USUARIOS[i].values():
+            USUARIOS.pop(i)
+            del LISTAS_JUEGOS[usuario_id]
+            return jsonify({"Usuario eliminado correctamente"}), 200
+    return jsonify({"error": "El usuario no existe"}), 404
