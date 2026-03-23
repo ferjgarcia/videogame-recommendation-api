@@ -53,3 +53,58 @@ curl -A "LabRedes2026/1.0" "https://www.wikidata.org/w/api.php?action=wbsearchen
 ### Respuestas
 - Si buscamos el Argentina, encontramos que: `"description": "country in South America"` y `"id": "Q414"`. Es decir, el primer resultado es aquel que se refiere al país en si.
 - En cambio, ahora no aparece el país en primer lugar, aparece Argentina como nombre femenino. Esto se da debido a que el parámetro `continue=2` ejecuta un offset en la búsqueda, por lo tanto se salteará los primeros 2 resultados que nos aparezcan. 
+
+
+# Parte 3: Comandos y Demostración
+
+## Preparación
+Primero activamos el entorno virtual de docker junto a la vm usando las instrucciones de la parte 2.
+
+## Comandos
+Una vez listo el entorno, hacemos make docker-run en una terminal, y en otra ejectuamos los siguientes comandos.
+
+# GET - Listar usuarios
+```bash
+curl -X 'GET'   'http://localhost:5000/usuarios'   -H 'accept: application/json'
+```
+Nos tendría que dar ``[]`` como resultado.
+
+# POST - Crear usuarios
+```bash
+ curl -X 'POST' \
+  'http://localhost:5000/usuarios' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "nombre": "Julian"
+}'
+```
+Nos tendría que dar ``{"id":1,"nombre":"Julian"}``
+
+# GET - Obtener usuario
+```bash
+curl -X 'GET' \
+  'http://localhost:5000/usuarios/1' \
+  -H 'accept: application/json'
+```
+Nos tendría que dar ``{"id":1,"nombre":"Julian"}`` como resultado.
+
+# PUT - Actualizar usuario
+```bash
+curl -X 'PUT' \
+  'http://localhost:5000/usuarios/1' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "nombre": "Roberto"
+}'
+```
+Nos tendría que dar ``{"id":1,"nombre":"Roberto"}``como resultado.
+
+# DELETE - Eliminar usuario
+```bash
+curl -X 'DELETE' \
+  'http://localhost:5000/usuarios/1' \
+  -H 'accept: application/json'
+```
+Nos tendría que dar ``{"mensaje":"Usuario eliminado"}`` como resultado.
