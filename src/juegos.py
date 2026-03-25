@@ -223,7 +223,7 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
         return jsonify({"error": "Usuario no encontrado "}), 404
     
     if juego_existente is None:
-        return jsonify({"error" : "El juego NO esta en la lista delusuario"}), 404
+        return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
     
     req = request.json #pido los datos del campo y valido q sea json
     if req is None:
@@ -259,7 +259,7 @@ def eliminar_juego_usuario(usuario_id: int, juego_id: str):
         return jsonify({"error": "Usuario no encontrado "}), 404
     
     if juego_existente is None:
-        return jsonify({"error" : "El juego ya esta en la lista delusuario"}), 404
+        return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
     
     #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
 
