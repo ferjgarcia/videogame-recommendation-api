@@ -44,12 +44,9 @@ def _lista_usuario(usuario_id: int):
         Lista de ítems (dict con juego_id, tengo, quiero, jugado, me_gusta, fecha_agregado)
         o None si el usuario no existe.
     """
-
     for usuario in USUARIOS: 
-        if usuario["id"] == usuario_id:
-            if usuario_id not in LISTAS_JUEGOS:
-                LISTAS_JUEGOS[usuario_id] = [] #si todavia no tiene lista, le damos una lista vacia
-            return LISTAS_JUEGOS[usuario_id]  # devolvemos su lista de juegos
+        if int(usuario["id"]) == int(usuario_id):
+            return LISTAS_JUEGOS.setdefault(usuario_id, [])  # devolvemos su lista de juegos
     return None #si el usuario no existe, devolvemos None
 
 
@@ -105,9 +102,9 @@ def listar_juegos_usuario(usuario_id: int):
     o_ascendente = request.args.get("orden", "asc")
     
     try:
-        #resultado es una nueva lista filtrada por genero (si se indicó) 
+        #lista_filtrada es una nueva lista filtrada por genero (si se indicó) 
         #y ordenada por el campo indicado (nombre, fecha_lanzamiento o fecha_agregado)
-        resultado = filtros.filtrar_y_ordenar(
+        lista_filtrada = filtros.filtrar_y_ordenar(
             enriquecida,
             genero=genero,
             ordenar=or_fechaagregada, #campo por el que ordenar 
@@ -117,7 +114,7 @@ def listar_juegos_usuario(usuario_id: int):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     
-    return jsonify(resultado), 200
+    return jsonify(lista_filtrada), 200
 
 
 def _validar_body_agregar_juego():
@@ -154,7 +151,9 @@ def _lista_y_existente(usuario_id: int, juego_id: str) -> tuple[list[dict] | Non
 
 
 def agregar_juego_usuario(usuario_id: int):
-    """Agrega un juego a la lista del usuario. El juego debe existir en catálogo o Wikidata.
+    """Agrega un juego a la lista del usuario. 
+    
+    El juego debe existir en catálogo o Wikidata.
 
     Request body (JSON): juego_id (str), tengo, quiero, jugado, me_gusta (bool).
 
@@ -165,7 +164,43 @@ def agregar_juego_usuario(usuario_id: int):
         Response: JSON del ítem creado (enriquecido) y 201; 400 si falta campo, 404 si usuario
         o juego no existe, 409 si el juego ya está en la lista.
     """
-    return jsonify({"error": "No implementado"}), 501
+    #validar el body JSON de la request
+    validacion, datos = _validar_body_agregar_juego() #error 400
+    if validacion:
+        return validacion
+    
+    juego_id, req = datos
+
+    #obtener la lista y ver si existe el juego en la lista
+    lista, juego_existente = _lista_y_existente(usuario_id, juego_id)
+
+    if lista is None: 
+        return jsonify({"error": "Usuario no encontrado "}), 404
+    
+    if juego_existente:
+        return jsonify({"error" : "El juego ya esta en la lista delusuario"}), 409
+    
+    if juego_id not in CATALOGO_JUEGOS:
+        juego_wikidata = wikidata.obtener_juego(juego_id)
+        if juego_wikidata is None :
+            return jsonify({"error" : "Juego no encontrado"}), 404
+        CATALOGO_JUEGOS[juego_id] = juego_wikidata #agrego el juego al catalogo
+
+    nuevo_item = {
+        "juego_id": juego_id,
+        "tengo": bool(req.get("tengo")), #con .get obtengo "tengo" de un diccionario
+        "quiero": bool(req.get("quiero")),
+        "jugado": bool(req.get("jugado")),
+        "me_gusta": bool(req.get("me_gusta")),
+        "fecha_agregado": datetime.now(timezone.utc).isoformat()
+    }
+    #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
+
+    #actualizo la lista añadiendo el juego que falta
+    lista.append(nuevo_item)
+    _persist_listas()
+
+    return jsonify(_enriquecer_item(nuevo_item)), 201
 
 
 def actualizar_juego_usuario(usuario_id: int, juego_id: str):
@@ -180,7 +215,30 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
     Returns:
         Response: JSON del ítem actualizado y 200; 404 si usuario o juego en lista no existe.
     """
-    return jsonify({"error": "No implementado"}), 501
+
+    #obtener la lista y ver si existe el juego en la lista
+    lista, juego_existente = _lista_y_existente(usuario_id, juego_id)
+
+    if lista is None: 
+        return jsonify({"error": "Usuario no encontrado "}), 404
+    
+    if juego_existente is None:
+        return jsonify({"error" : "El juego NO esta en la lista delusuario"}), 404
+    
+    req = request.json #pido los datos del campo y valido q sea json
+    if req is None:
+        return jsonify({"error": "Datos inválidos"}), 400
+
+    campos_validos = ("tengo", "quiero", "jugado", "me_gusta")
+    for campo in campos_validos:
+        if campo in req:
+            juego_existente[campo] = bool(req[campo])
+    #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
+
+    _persist_listas()
+
+    return jsonify(_enriquecer_item(juego_existente)), 200
+
 
 
 def eliminar_juego_usuario(usuario_id: int, juego_id: str):
@@ -193,4 +251,20 @@ def eliminar_juego_usuario(usuario_id: int, juego_id: str):
     Returns:
         Response: JSON con mensaje de éxito y 200; 404 si usuario o juego en lista no existe.
     """
-    return jsonify({"error": "No implementado"}), 501
+
+    #obtener la lista y ver si existe el juego en la lista
+    lista, juego_existente = _lista_y_existente(usuario_id, juego_id)
+
+    if lista is None: 
+        return jsonify({"error": "Usuario no encontrado "}), 404
+    
+    if juego_existente is None:
+        return jsonify({"error" : "El juego ya esta en la lista delusuario"}), 404
+    
+    #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
+
+    #actualizo la lista eliminando el juego (item)
+    lista.remove(juego_existente) #lista.pop necesitaria un indice, no el objeto
+    _persist_listas()
+
+    return jsonify({"mensaje": "Juego eliminado exitosamente"}), 200

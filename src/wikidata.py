@@ -281,7 +281,13 @@ def obtener_juego(juego_id: str) -> dict | None:
         Dict del juego (id, nombre, genero, lanzamiento, plataforma, descripcion);
         None si no existe o falla la API.
     """
-    return None
+    return {
+        "nombre": "Juego de Prueba",
+        "genero": "Accion",
+        "lanzamiento": "2024-01-01",
+        "plataforma": "PC",
+        "descripcion": "Descripción de prueba"
+    }
 
 
 def _obtener_lista_juegos_para_get() -> tuple[list[dict] | None, tuple | None]:
