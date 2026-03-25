@@ -44,7 +44,13 @@ def _lista_usuario(usuario_id: int):
         Lista de ítems (dict con juego_id, tengo, quiero, jugado, me_gusta, fecha_agregado)
         o None si el usuario no existe.
     """
-    return None
+
+    for usuario in USUARIOS: 
+        if usuario["id"] == usuario_id:
+            if usuario_id not in LISTAS_JUEGOS:
+                LISTAS_JUEGOS[usuario_id] = [] #si todavia no tiene lista, le damos una lista vacia
+            return LISTAS_JUEGOS[usuario_id]  # devolvemos su lista de juegos
+    return None #si el usuario no existe, devolvemos None
 
 
 def _enriquecer_item(item: dict) -> dict | None:
@@ -87,7 +93,31 @@ def listar_juegos_usuario(usuario_id: int):
         Response: JSON con lista de juegos (cada uno con id, nombre, flags, etc.) y 200;
         404 si el usuario no existe.
     """
-    return jsonify({"error": "No implementado"}), 501
+    lista_juegos = _lista_usuario(usuario_id) #obtenemos la lista del usuario
+    if lista_juegos is None:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+    
+    enriquecida = [_enriquecer_item(item) for item in lista_juegos] #lista de juegos enriquecida con datos del catálogo
+
+    #leemos los query params de la url
+    genero = request.args.get("genero")
+    or_fechaagregada = request.args.get("ordenar", "fecha_agregado")
+    o_ascendente = request.args.get("orden", "asc")
+    
+    try:
+        #resultado es una nueva lista filtrada por genero (si se indicó) 
+        #y ordenada por el campo indicado (nombre, fecha_lanzamiento o fecha_agregado)
+        resultado = filtros.filtrar_y_ordenar(
+            enriquecida,
+            genero=genero,
+            ordenar=or_fechaagregada, #campo por el que ordenar 
+            orden=o_ascendente, #ascendente o descendente
+            ordenes_validos=filtros.ORDEN_VALIDOS_LISTA,
+        )
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    
+    return jsonify(resultado), 200
 
 
 def _validar_body_agregar_juego():
