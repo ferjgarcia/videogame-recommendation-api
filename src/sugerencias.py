@@ -95,7 +95,15 @@ def sugerir_juego(usuario_id: int):
 
     if listaASugerir is None:
         return jsonify({"error": "No hay juegos"}), 404
+
     juegoSugerido = random.choice(listaASugerir)
+    enriquecido = {
+        "juego_id":     juegoSugerido.get("id"),
+        "nombre":       juegoSugerido.get("nombre"),
+        "descripcion":  juegoSugerido.get("descripcion"),
+        "genero":       juegoSugerido.get("genero"),
+        "lanzamiento":  juegoSugerido.get("lanzamiento"),
+        "plataforma":   juegoSugerido.get("plataforma")
+    }
 
-
-    return jsonify({"error": "No implementado"}), 501
+    return jsonify(enriquecido), 200
