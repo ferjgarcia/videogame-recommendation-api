@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 from uuid import uuid4
 
+import werkzeug
 from flask import jsonify
 
 from . import auth_common
@@ -55,7 +56,8 @@ def registrar_usuario_auth():
     usuario = auth_common.crear_usuario_basico(nombre)
 
     # INSEGURO: password_hash == password en texto plano.
-    password_hash = password
+    # CORREGIDO
+    password_hash =  werkzeug.security.generate_password_hash(password)
     guardar_credenciales(usuario["id"], username, password_hash)
 
     return jsonify(usuario), 201
@@ -80,7 +82,7 @@ def login():
     assert cred is not None
 
     # INSEGURO: compara texto plano.
-    if cred["password_hash"] != password:
+    if cred["password_hash"] != werkzeug.security.generate_password_hash(password):
         return jsonify({"error": "Credenciales inválidas"}), 401
 
     token = uuid4().hex
