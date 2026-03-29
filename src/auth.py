@@ -20,6 +20,7 @@ from flask import jsonify
 from . import auth_common
 from .store import guardar_credenciales, actualizar_token
 
+from datetime import datetime, timedelta, timezone
 
 def _token_ttl_minutes() -> int:
     """TTL de tokens en minutos (default 60).
@@ -86,8 +87,12 @@ def login():
         return jsonify({"error": "Credenciales inválidas"}), 401
 
     token = uuid4().hex
-    # INCOMPLETO: no se setea expiración real; queda NULL.
-    actualizar_token(cred["usuario_id"], token, None)
+
+    #Le damos una expiracion al token para que no quede en NULL
+    token_expira_en = _token_ttl_minutes()
+    fecha_expiracion = datetime.now(timezone.utc) + timedelta(minutes=token_expira_en)
+
+    actualizar_token(cred["usuario_id"], token, fecha_expiracion.isoformat())
 
     return jsonify({"token": token})
 
@@ -104,6 +109,19 @@ def obtener_usuario_actual() -> int | None:
     data = auth_common.obtener_datos_token(token)
     if data is None:
         return None
+    
+    expira_en_ = data.get("token_expira_en")
+    if not expira_en_ :
+       return None
+  
+    try:
+       expira_en = datetime.fromisoformat(expira_en_)
+    except ValueError:
+       return None
+
+    # si ya paso fecha de expiracion, el token se vencio
+    if datetime.now(timezone.utc) > expira_en:
+       return None
 
     usuario_id = data.get("usuario_id")
     return int(usuario_id) if usuario_id is not None else None
