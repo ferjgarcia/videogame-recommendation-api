@@ -98,8 +98,14 @@ def listar_juegos_usuario(usuario_id: int):
 
     #leemos los query params de la url
     genero = request.args.get("genero")
-    or_fechaagregada = request.args.get("ordenar", "fecha_agregado")
-    o_ascendente = request.args.get("orden", "asc")
+    ordenar = request.args.get("ordenar", "fecha_agregado")
+    orden = request.args.get("orden", "asc")
+
+    if ordenar not in ["nombre", "fecha_lanzamiento", "fecha_agregado"]:
+        return jsonify({"error": "Campo de ordenamiento inválido"}), 400
+    
+    if orden not in ["asc", "desc"]:
+        return jsonify({"error": "Orden inválido"}), 400
     
     try:
         #lista_filtrada es una nueva lista filtrada por genero (si se indicó) 
@@ -107,8 +113,8 @@ def listar_juegos_usuario(usuario_id: int):
         lista_filtrada = filtros.filtrar_y_ordenar(
             enriquecida,
             genero=genero,
-            ordenar=or_fechaagregada, #campo por el que ordenar 
-            orden=o_ascendente, #ascendente o descendente
+            ordenar=ordenar, #campo por el que ordenar 
+            orden=orden, #ascendente o descendente
             ordenes_validos=filtros.ORDEN_VALIDOS_LISTA,
         )
     except ValueError as e:
@@ -225,7 +231,7 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
     if juego_existente is None:
         return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
     
-    req = request.json #pido los datos del campo y valido q sea json
+    req = request.json(silent=True) #pido los datos del campo y valido que sea json
     if req is None:
         return jsonify({"error": "Datos inválidos"}), 400
 

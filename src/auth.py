@@ -83,7 +83,7 @@ def login():
     assert cred is not None
 
     # INSEGURO: compara texto plano.
-    if cred["password_hash"] != werkzeug.security.generate_password_hash(password):
+    if not werkzeug.security.check_password_hash(cred["password_hash"], password):
         return jsonify({"error": "Credenciales inválidas"}), 401
 
     token = uuid4().hex
@@ -92,9 +92,9 @@ def login():
     token_expira_en = _token_ttl_minutes()
     fecha_expiracion = datetime.now(timezone.utc) + timedelta(minutes=token_expira_en)
 
-    actualizar_token(cred["usuario_id"], token, fecha_expiracion.isoformat())
+    actualizar_token(cred["usuario_id"], token, fecha_expiracion)
 
-    return jsonify({"token": token})
+    return jsonify({"token": token}), 200
 
 
 def obtener_usuario_actual() -> int | None:
@@ -116,6 +116,8 @@ def obtener_usuario_actual() -> int | None:
   
     try:
        expira_en = datetime.fromisoformat(expira_en_)
+       if expira_en.tzinfo is None:
+        expira_en = expira_en.replace(tzinfo=timezone.utc)
     except ValueError:
        return None
 
