@@ -59,7 +59,20 @@ def _request(params: dict) -> dict | None:
     Returns:
         Dict con la respuesta JSON; None si hay error de red, timeout o JSON inválido.
     """
-    return None
+    params["format"] = "json"
+    headers = {"User-Agent": _get_user_agent()}
+    try:
+        response = requests.get(
+            WIKIDATA_BASE, 
+            params=params, 
+            headers=headers, 
+            timeout=WIKIDATA_TIMEOUT
+        )
+        if response.status_code != 200:
+            return None
+        return response.json()
+    except (requests.exceptions.RequestException, ValueError):
+        return None
 
 
 def _extraer_fecha(time_value: str) -> str:
