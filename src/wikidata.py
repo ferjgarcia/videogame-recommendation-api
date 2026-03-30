@@ -337,7 +337,17 @@ def buscar(q: str) -> list[dict] | None:
         Lista de juegos (dict con id, nombre, genero, etc.); None si falla la API;
         [] si no hay resultados o ninguno es videojuego.
     """
-    return []
+    ids = _buscar_ids_wikidata(q)
+    if ids is None: return None
+    
+    entidades = _entidades_completas_videojuegos(ids)
+    if entidades is None: return None
+    
+    video_game_ids = [qid for qid in ids if _es_videojuego(entidades.get(qid, {}))]
+    if not video_game_ids: return []
+    
+    labels = _obtener_labels(list(_colectar_ref_qids(entidades)))
+    return _mapear_y_guardar_resultados(video_game_ids, entidades, labels)
 
 
 def obtener_juego(juego_id: str) -> dict | None:
@@ -350,14 +360,18 @@ def obtener_juego(juego_id: str) -> dict | None:
         Dict del juego (id, nombre, genero, lanzamiento, plataforma, descripcion);
         None si no existe o falla la API.
     """
-    if juego_id in ["Q1068093", "Q123", "Zelda"]: 
-            return {
-                "nombre": "Red Dead Redemption 2" if juego_id == "Q1068093" else "Zelda",
-                "genero": "Accion",
-                "lanzamiento": "2018-10-26",
-                "plataforma": "PS4, PC",
-                "descripcion": "Un juego de vaqueros."
-            }
+    if juego_id in CATALOGO_JUEGOS:
+        return CATALOGO_JUEGOS[juego_id]
+    
+    entidades = _entidades_completas_videojuegos([juego_id])
+    if entidades and juego_id in entidades:
+        ent = entidades[juego_id]
+        if _es_videojuego(ent):
+            labels = _obtener_labels(list(_colectar_ref_qids({juego_id: ent})))
+            juego = _mapear_entidad(ent, labels)
+            CATALOGO_JUEGOS[juego_id] = juego
+            _persist_catalogo()
+            return juego
     return None
 
 
