@@ -412,7 +412,15 @@ def listar_o_buscar_juegos():
     Returns:
         Response: JSON con lista de juegos y 200; 502 si fuente=wikidata y falla la API.
     """
-    return jsonify([])
+    juegos, error = _obtener_lista_juegos_para_get()
+    if error: return error
+    
+    genero = request.args.get("genero")
+    ordenar_por = request.args.get("ordenar_por")
+    orden = request.args.get("orden", "asc")
+    
+    juegos_finales = filtros.filtrar_y_ordenar(juegos, genero, ordenar_por, orden)
+    return jsonify(juegos_finales), 200
 
 
 def obtener_juego_endpoint(juego_id: str):
@@ -424,4 +432,7 @@ def obtener_juego_endpoint(juego_id: str):
     Returns:
         Response: JSON del juego y 200; 404 si no encontrado o falla la API.
     """
-    return jsonify({"error": "No implementado"}), 501
+    juego = obtener_juego(juego_id)
+    if not juego:
+        return jsonify({"error": "No encontrado"}), 404
+    return jsonify(juego), 200
