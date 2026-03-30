@@ -337,14 +337,21 @@ def buscar(q: str) -> list[dict] | None:
         Lista de juegos (dict con id, nombre, genero, etc.); None si falla la API;
         [] si no hay resultados o ninguno es videojuego.
     """
-    ids = _buscar_ids_wikidata(q)
-    if ids is None: return None
+    """Busca en Wikidata por texto, filtra videojuegos, mapea y guarda en catálogo."""
+    # Obtiene IDs candidatos
+    ids_candidatos = _buscar_ids_wikidata(q)
+    if ids_candidatos is None: return None
+    if not ids_candidatos: return []
+
+    # Devuele solo los QIDs válidos
+    video_game_ids = _filtrar_ids_videojuegos(ids_candidatos)
     
-    entidades = _entidades_completas_videojuegos(ids)
-    if entidades is None: return None
-    
-    video_game_ids = [qid for qid in ids if _es_videojuego(entidades.get(qid, {}))]
+    if video_game_ids is None: return None
     if not video_game_ids: return []
+
+    # Obtiene las entidades completas de video_game_ids
+    entidades = _entidades_completas_videojuegos(video_game_ids)
+    if entidades is None: return None
     
     labels = _obtener_labels(list(_colectar_ref_qids(entidades)))
     return _mapear_y_guardar_resultados(video_game_ids, entidades, labels)
