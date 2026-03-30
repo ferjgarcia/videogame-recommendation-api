@@ -101,7 +101,32 @@ def _obtener_labels(qids: list[str]) -> dict[str, str]:
     Returns:
         Dict qid -> valor del label (string).
     """
-    return {}
+    qids_unicos = [q for q in set(qids) if q]
+    if not qids_unicos:
+        return {}
+
+    params = {
+        "action": "wbgetentities",
+        "ids": "|".join(qids_unicos),
+        "props": "labels",
+        "languages": LANG,
+    }
+
+    data = _request(params)
+    if not data:
+        return {}
+
+    entities = data.get("entities", {})
+    cache = {}
+    for qid, ent in entities.items():
+        labels = ent.get("labels", {})
+        label_val = qid
+        if LANG in labels:
+            label_val = labels[LANG].get("value", qid)
+        elif "en" in labels:
+            label_val = labels["en"].get("value", qid)
+        cache[qid] = label_val
+    return cache
 
 
 def _claim_value_id(claims: dict, prop: str) -> str:
@@ -185,6 +210,13 @@ def _es_videojuego(ent: dict) -> bool:
     Returns:
         True si es videojuego, False si no.
     """
+    claims = ent.get("claims", {})
+    if P_INSTANCE_OF not in claims:
+        return False
+    for claim in claims[P_INSTANCE_OF]:
+        val = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+        if isinstance(val, dict) and val.get("id") == VIDEO_GAME_QID:
+            return True
     return False
 
 
