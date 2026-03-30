@@ -229,7 +229,11 @@ def _buscar_ids_wikidata(q: str) -> list[str] | None:
     Returns:
         Lista de Q-ids encontrados; None si falla la API; [] si sin resultados.
     """
-    return []
+    params = {"action": "wbsearchentities", "search": q, "language": LANG, "type": "item"}
+    data = _request(params)
+    if data is None:
+        return None
+    return [item["id"] for item in data.get("search", [])]
 
 
 def _filtrar_ids_videojuegos(ids: list[str]) -> list[str] | None:
@@ -253,7 +257,16 @@ def _entidades_completas_videojuegos(video_game_ids: list[str]) -> dict | None:
     Returns:
         Dict qid -> entidad; None si falla la API; {} si la lista está vacía.
     """
-    return {}
+    if not video_game_ids:
+        return {}
+    params = {
+        "action": "wbgetentities",
+        "ids": "|".join(video_game_ids),
+        "languages": LANG,
+        "props": "labels|descriptions|claims",
+    }
+    data = _request(params)
+    return data.get("entities", {}) if data else None
 
 
 def _colectar_ref_qids(entities: dict) -> set:
