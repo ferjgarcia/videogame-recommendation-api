@@ -7,13 +7,67 @@ Proyecto base para implementar la API según el contrato en `openapi.yaml`. El a
 - **Docker (recomendado)** para ejecutar la API y el grading sin instalar Python localmente.
 - Alternativa: Python 3.10 o superior, venv y `pip install -r requirements.txt`.
 
-## Orden sugerido de trabajo
+## Descripción de módulos principales
 
-1. **Configurar entorno y explorar el proyecto:** usá Docker (`make docker-build`, `make docker-run`) o venv y `make run`. Abrí http://localhost:5000/docs, leé el contrato de la API y probá los endpoints (aunque respondan 501). Ejecutá `make test` (o `make grade`) y leé los errores para entender qué esperan los tests. Luego implementá usuarios, lista de juegos, Wikidata y completá tests en `test_private` hasta que `make grade` pase.
-2. **Usuarios:** implementar CRUD de usuarios y probar con curl.
-3. **Lista de juegos:** implementar lista de juegos por usuario y filtros.
-4. **Wikidata:** integrar búsqueda y mapeo desde Wikidata.
-5. **Tests y calidad:** completar tests en `test_private` y asegurar que `make grade` (o `make docker-grade`) pase.
+### src
+Directorio principal en el cual se guardan los archivos con la funcionalidad del código.
+1. **app-py:** Punto de entrada de la API. Crea la app Flask, registra todas las rutas y sirve openapi.yaml y la documentación Swagger en /docs.
+2. **auth_common.py:** Módulo de ayuda para la autentificación del usuario (registro, login y tokens).
+3. **auth.py:** Funciones principales y seguras para la autentificación de los usuarios.
+4. **filtros.py:** Funciones de filtrado para juegos.py y wikidata.py.
+5. **juegos.py:** Endpoints de la lista de juegos de cada usuario.
+6. **store.py:** Almacén con persistencia SQLite para usuarios, catálogo de juegos y listas por usuario.
+7. **sugerencias.py:** Implementación endpoint para sugerir un juego aleatorio al usuario.
+8. **usuarios.py:** Todos los endpoints relacionados a usuarios.
+9. **wikidata.py:** Integración con la API de Wikidata para buscar y obtener videojuegos.
+
+### tests
+Directorio en el cual se guarda todos los test de naturaleza pública o privada. Los públicos fueron dados por la cátedra previamente y deben pasar para cumplir el contrato, mientras que los privados fueron implementados por el grupo y cubren casos borde y funcionalidades adicionales.
+
+Ejecución:
+make test — Ejecuta todos los tests con pytest.
+make grade — Ejecuta grading completo (tests, cobertura >=70%, lint con Ruff, complejidad ciclomática <=8).
+Cobertura y calidad: Los tests en test_metrics.py verifican automáticamente estilo y complejidad.
+
+### answers.md
+Archivo markdown con las respuestas a la entrega parcial. 
+
+## Metodología de trabajo
+
+Seguimos bastante de cerca el orden sugerido de trabajo. 
+1. Entrega parcial completa.
+2. Lista de juegos por usuario y filtro junto a su test.
+3. Sugerencias de juegos junto a su test privado.
+4. Wikidata completo.
+
+Cada integrante fue subiendo su parte al repositorio a medida que lo iba resolviendo, siendo revisado luego por los demás. Se debatió mucho en el chat interno del grupo acerca de varias decisiones de diseño, así como ayudándose mutuamente. 
+Fuera de esas 4 grandes partes del trabajo, las demás partes (más pequeñas en naturaleza) fueron hechas un poco por todos.
+
+## Endpoints
+
+## Endpoints de la API
+
+La API cumple con el contrato definido en `openapi.yaml`. Estos son los endpoints principales:
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/health` | Health check para monitoreo. |
+| GET | `/usuarios` | Lista todos los usuarios. |
+| POST | `/usuarios` | Crea un nuevo usuario (body: `nombre`, `password`). |
+| GET | `/usuarios/<id>` | Obtiene detalles de un usuario. |
+| PUT | `/usuarios/<id>` | Actualiza un usuario. |
+| DELETE | `/usuarios/<id>` | Elimina un usuario. |
+| GET | `/usuarios/<id>/juegos` | Lista juegos del usuario (filtros: `genero`, `ordenar`, `orden`). |
+| POST | `/usuarios/<id>/juegos` | Agrega un juego a la lista del usuario (body: `juego_id`, etc.). |
+| PUT | `/usuarios/<id>/juegos/<juego_id>` | Actualiza un ítem en la lista (tengo, quiero, etc.). |
+| DELETE | `/usuarios/<id>/juegos/<juego_id>` | Elimina un juego de la lista. |
+| GET | `/usuarios/<id>/sugerencia` | Sugiere un juego aleatorio (opcional: `genero`). |
+| GET | `/juegos` | Lista el catálogo de juegos (búsqueda: `q`, `fuente=wikidata`, filtros). |
+| GET | `/juegos/<id>` | Obtiene detalles de un juego. |
+
+Para documentación interactiva, visita `http://localhost:5000/docs` con la API corriendo.
+
+## ENLACE AL VIDEO:
 
 ## Configuración y uso
 
@@ -52,8 +106,68 @@ Los tests en **test_metrics.py** comprueban estilo (ruff) y complejidad ciclomá
 
 ## Glosario
 
-Deben completar en el README (o en un archivo referenciado desde él) un **glosario** con definiciones de los conceptos del laboratorio. Incluir al menos: API REST, endpoint, recurso, idempotencia, contrato de API, cobertura de tests, complejidad ciclomática, linters, Docker, health check, timeout, variables de entorno, y los que se mencionan en el enunciado (por ejemplo en "Antes de empezar: conceptos de red"). Agregar además otros términos que les parezcan relevantes para el proyecto.
+- **API:** Aplication Program Interface. Es una interfaz que permite que dos programas se comuniquen entre sí.
+- **API REST**: Representational State Transfer. Estilo arquitectónico para contstruir APIs basado en http.
+- **Endpoint:** URL (ruta) que expone una operación de la API; típicamente un método HTTP sobre un path (ej. `GET /usuarios`).
+- **Recurso:** Entidad identificada por una URL (p. ej. un usuario, una lista de juegos). En REST, las operaciones se aplican sobre recursos.
+- **Idempotencia:** Una operación es idempotente si ejecutarla varias veces produce el mismo resultado que una vez (ej. `GET` no cambia estado; `PUT` de un mismo cuerpo suele ser idempotente).
+- **Contrato de API:** Especificación (aquí, OpenAPI) que define métodos, rutas, cuerpos y respuestas esperadas.
+- **Cobertura de tests:** Refiere a que porcentaje de los tests cubre el código.
+- **Complejidad ciclomática:** En cuántas formas mi código puede ramificarse y complejizarse.
+- **Linters:** Es un formateador que se asegura que tu código siga ciertas convenciones de escritura. En nuestro caso es RUFF.
+- **Docker:** Programa el cual nos permite correr, guardar, modificar sobre contenedores(especie de máquinas virtuales de menor costo).
+- **Health Check:** Verificación del estado de la aplicación.
+- **Timeout:** Tiempo que se suele dar límite en el cual si el cliente o servidor no responde, se cierra la conexión automáticamente.
+- **Variables de entorno:** Variable que se declara por fuera del programa, generalmente en el entorno en el que el mismo corre.
+- **Proxy (en este lab):** Nuestra API actúa como cliente frente a Wikidata y como servidor frente al usuario; ante fallos de la API externa devolvemos 502 (Bad Gateway).
+- **Framework:** Conjunto de herramientas y estructuras predefinidas para desarrollar apps web.
+- **Flask:** Versión minimalista y más veloz de un framework de Python.
+- **Hash:** Función unidireccional que convierte la contraseña en un string irreversible.
+- **Token:** Credencial digital segura emitida por el servidor que verifica al usuario sin necesidad de usar la contraseña siempre.
+- **TTL:** Token con expiración. Token el cual pasado cierto tiempo, el servidor rechaza.
 
-## Enunciado
+## Autentificación básica
 
-Ver **enunciado.md** en esta carpeta para las fases del laboratorio y entregables. La **Parte 1** del enunciado (ejercicios con curl sobre Wikidata) se hace antes o en paralelo; a partir de la **Parte 2** usás este proyecto (configuración, Swagger, implementación).
+Al registrarse, se crea el usuario y la contraseña. La contraseña es guardada como un hash en la base de datos.
+Al iniciar sesión, lo que envía el usuario como contraseña es hasheado (pasado por la función hash) y comparado SIN DESCIFRAR con lo guardado en la base de datos. Al mismo tiempo se crea un token opaco con expiración para el usuario el cual el servidor luego deberá validar.
+
+Usamos la librería Werkzeug para el hasheo de contraseñas, donde usamos la sección security con la función check_password_hash.
+
+Un ejemplo de la funcionalidad es:
+
+```curl -X 'POST' \
+  'http://localhost:5000/auth/registro' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "username": "El_Pepe_Argento",
+  "nombre": "Pepe",
+  "password": "Casado_con_hijos"
+}' 
+```
+Esto creará un usuario nuevo llamada Pepe.
+
+```curl -X 'POST' \
+  'http://localhost:5000/auth/login' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "username": "El_Pepe_Argento",
+  "password": "Casado_con_hijos"
+}'
+```
+Esto iniciará sesión en la cuenta de dicho usuario y nos dará su token correspondiente el cual será usado para acceder a endpoints protegidos como la gestión de una lista de juegos. Si este expiró o es inválido, no se dejará realizar la operación.
+
+## Uso de IA
+
+En este proyecto se buscó usar la IA como una herramienta, no un reemplazo. Algunos asistentes usados fueron Claude, ChatGPT, Copilot y Gemini dependiendo el integrante. 
+
+Las partes donde más fueron usados fue en ayudarnos a entender que estábamos haciendo mal. Nuestra metodología era: Leer el enunciado, averiguar documentación de ayuda para implementarlo, leer el enunciado de nuevo, implementar las funciones solos, correr tests, interpretar los resultados e intentar corregir errores. En caso que no entendiésemos que estábamos haciendo o donde estaba el error, pedíamos ayuda a la IA para que nos "de un empujoncito en la dirección correcta", no se lo usó para escribir funciones de cero.
+
+También sirvió en caso de no tener que leer una documentación completa. Si la misma era muy extensa o sentíamos que estábamos leyendo mucho pero entendiendo poco, le pedíamos ayuda a la IA para que nos reformule y ayude a entender mejor. Otra funcionalidad era para hacer auditoría de código, en caso que sintamos que hicimos un código funcional pero ineficiente, le pedíamos ayuda para mejorarlo.
+
+Finalmente, el uso fue sobretodo al principio para entender, a medida que fuimos familiarizándonos con el entorno y aprendiendo más acerca de los temas relacionados al laboratorio, el uso de la misma se fue reduciendo cada ves más. 
+
+
+(f) Preguntas conceptuales y reflexión: incluir respuestas breves (o un apartado en el README) sobre: qué es una API REST y un contrato de API, para qué sirven los tests y la cobertura, qué es la complejidad ciclomática y por qué se limita, qué es un linter, para qué sirve Docker en este proyecto, y cómo realizaron el debugging cuando algo fallaba.
+(g) Decisiones de diseño: qué decisiones de diseño tomaron (por ejemplo estructura de datos, uso de filtros compartidos) y qué problemas encontraron y cómo los resolvieron.
