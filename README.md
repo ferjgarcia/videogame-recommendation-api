@@ -168,6 +168,37 @@ También sirvió en caso de no tener que leer una documentación completa. Si la
 
 Finalmente, el uso fue sobretodo al principio para entender, a medida que fuimos familiarizándonos con el entorno y aprendiendo más acerca de los temas relacionados al laboratorio, el uso de la misma se fue reduciendo cada ves más. 
 
+## Preguntas conceptuales y reflexión
+#### ¿Qué es una API REST?
+Es un tipo especifico de API que sigue un estilo arquitectonico REST, la cual es una interfaz para conectar varios sitemas basados en el protocolo HTTP. Nos permite obtener (`GET`), modificar (`PUT`), generar(`POST`) y eliminar (`DELETE`) datos principalmente en formatos JSON o XML por ejemplo. 
 
-(f) Preguntas conceptuales y reflexión: incluir respuestas breves (o un apartado en el README) sobre: qué es una API REST y un contrato de API, para qué sirven los tests y la cobertura, qué es la complejidad ciclomática y por qué se limita, qué es un linter, para qué sirve Docker en este proyecto, y cómo realizaron el debugging cuando algo fallaba.
+#### ¿Qué es un contrato de API?
+Es el acuerdo formal que define como se debe usar una API, que podes pedirle, como pedirlo y que te va a responder. El contrato de API se definen principalmente el uso de endpoints, ya sea con `get`, `put`, etc; codigos de estado, formato de respuesta y parametros esperados. 
+
+### ¿Para qué sirven los tests y la covertura?
+Los tests sirven para corroborar que el funcionamiento de los modulos implementados sea el esperado, permitiendo simular ("mockear") el comportamiento de una dependencia real. para testear de forma aislada sin depender de una base de datos por ejemplo.
+La covertura sirve para saber que porcentaje del código es ejecutado por los tests, se recomienda tener una covertura alta, pero que sea alta no significa que este bien.
+
+### ¿Qué es la complejidad ciclomática? ¿Por qué se limita?
+Es una metrica que mide cuantos caminos independientes puede tomar la ejecución de un código, basandose en los ciclos, ifs, etc.
+Principalmente se limita para no complejizar el código y perder teimpo realizando todos los casos para tests, en general cuando se supera el limite es una clara señal para refactorizar el código.
+
+### ¿Qué es un linter?
+Es una herramienta que revisa el código estrictamente sin ejecutarlo, dando un aviso si encuentra problemas.
+
+### ¿Para qué sirve docker?
+En este proyecto docker nos facilita la instalacion de las dependencias en cualquier máquina, ya que con un simple comando nos permite "setear" todo lo necesario para que poder ejecutarlo.
+
+### ¿Cómo realizamos el debbugging?
+Como principal debugging usamos los `print` junto con el comando `pytest -s` para poder ver los valores que tomaban las variables en tiempo real a la hora de ejecutar el código, un método simple y eficaz que nos permitió corregir varios errores.
+
+## Problemas encontrados
+Al ejecutar los tests nos encontramos que tenia errores de que se intentaba escribir en la base de datos de solo lectura, pero ejecutando el siguiente comando:
+    ` ls -la instance/datos.db `
+el archivo de la base de datos si tiene permisos de lectura y escritura, por ende revisando los archivos dentro del directorio *tests*, vimos que en el arhivo `store.py` inicializa la DB en tiempo de import, lo que hace imposible configurarla desde los fixtures por eso al hacer 
+```
+    os.path.abspath(":memory:")
+```
+dentro de `confest.py` me devolvia una ruta inexistente, por ende no tiene permisos, una solucion rapida fue pasarle una ruta absoluta temporal en la cual le permite usar esa base de datos para los tests.
+
 (g) Decisiones de diseño: qué decisiones de diseño tomaron (por ejemplo estructura de datos, uso de filtros compartidos) y qué problemas encontraron y cómo los resolvieron.
