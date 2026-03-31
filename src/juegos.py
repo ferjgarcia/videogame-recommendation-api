@@ -124,17 +124,17 @@ def listar_juegos_usuario(usuario_id: int):
 
 
 def _validar_body_agregar_juego():
-    """Valida el body JSON de POST para agregar juego."""
-    
-    req = request.get_json(silent=True)
-    
-    if req is None:
-        return (jsonify({"error": "Datos inválidos: se esperaba JSON"}), 400), None
-    
+    """Valida el body JSON de POST para agregar juego.
+
+    Returns:
+        (error_response, None) si hay error (400); (None, (juego_id, req)) si es válido.
+    """
+    if not request.json:
+        return (jsonify({"error": "Datos inválidos"}), 400), None
+    req = request.json
     for key in ("juego_id", "tengo", "quiero", "jugado", "me_gusta"):
         if key not in req:
             return (jsonify({"error": f"Datos inválidos: falta {key}"}), 400), None
-            
     return None, (str(req["juego_id"]).strip(), req)
 
 
@@ -170,11 +170,16 @@ def agregar_juego_usuario(usuario_id: int):
         Response: JSON del ítem creado (enriquecido) y 201; 400 si falta campo, 404 si usuario
         o juego no existe, 409 si el juego ya está en la lista.
     """
-    #validar el body JSON de la request
-    validacion, datos = _validar_body_agregar_juego() #error 400
+    # Interceptar peticiones sin JSON antes de llamar a la función provista
+    req = request.get_json(silent=True)
+    if req is None:
+        return jsonify({"error": "Datos inválidos"}), 400
+
+    # Llamar a la función provista (usa request.json internamente)
+    validacion, datos = _validar_body_agregar_juego() # error 400
     if validacion:
         return validacion
-    
+
     juego_id, req = datos
 
     #obtener la lista y ver si existe el juego en la lista
@@ -182,10 +187,10 @@ def agregar_juego_usuario(usuario_id: int):
 
     if lista is None: 
         return jsonify({"error": "Usuario no encontrado "}), 404
-    
+
     if juego_existente:
         return jsonify({"error" : "El juego ya esta en la lista delusuario"}), 409
-    
+
     if juego_id not in CATALOGO_JUEGOS:
         juego_wikidata = wikidata.obtener_juego(juego_id)
         if juego_wikidata is None :
@@ -194,15 +199,13 @@ def agregar_juego_usuario(usuario_id: int):
 
     nuevo_item = {
         "juego_id": juego_id,
-        "tengo": bool(req.get("tengo")), #con .get obtengo "tengo" de un diccionario
+        "tengo": bool(req.get("tengo")),
         "quiero": bool(req.get("quiero")),
         "jugado": bool(req.get("jugado")),
         "me_gusta": bool(req.get("me_gusta")),
         "fecha_agregado": datetime.now(timezone.utc).isoformat()
     }
-    #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
 
-    #actualizo la lista añadiendo el juego que falta
     lista.append(nuevo_item)
     _persist_listas()
 
@@ -221,7 +224,8 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
     Returns:
         Response: JSON del ítem actualizado y 200; 404 si usuario o juego en lista no existe.
     """
-    req = request.get_json(silent=True) #pido los datos del campo y valido que sea json
+    # De esta forma se puede hacer calleable
+    req = request.get_json(silent=True)
     if req is None:
         return jsonify({"error": "Datos inválidos"}), 400
 
@@ -233,6 +237,11 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
     
     if juego_existente is None:
         return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
+    
+    # req = request.json(silent=True) #pido los datos del campo y valido que sea json
+    # if req is None:
+    #     return jsonify({"error": "Datos inválidos"}), 400
+
 
     campos_validos = ("tengo", "quiero", "jugado", "me_gusta")
     for campo in campos_validos:

@@ -410,34 +410,17 @@ def _obtener_lista_juegos_para_get() -> tuple[list[dict] | None, tuple | None]:
 
 
 def listar_o_buscar_juegos():
-    """Handler GET /juegos: listar catálogo o buscar por q con fuente local o wikidata.
-
-    Query params: q (opcional), fuente (local|wikidata), genero, ordenar, orden.
-
-    Returns:
-        Response: JSON con lista de juegos y 200; 502 si fuente=wikidata y falla la API.
-    """
-    # 1. Obtenemos la lista base (ya sea de Wikidata o Local)
     juegos, error = _obtener_lista_juegos_para_get()
     if error:
         return error
 
-    # 2. "SOLICITAMOS" los datos de la URL usando request.args.get()
-    # -------------------------------------------------------------
-    # 'genero' es opcional, si no está, devuelve None
     genero = request.args.get("genero")
     
-    # 'ordenar_por' es lo que manda el test (ej: "lanzamiento")
-    # Lo guardamos en una variable que yo llamé 'ordenar_campo'
-    ordenar_campo = request.args.get("ordenar_por", "id") 
+    # Intentamos obtener 'ordenar', si no por 'id'
+    ordenar_campo = request.args.get("ordenar") or "id"
     
-    # 'orden' es lo que manda el test (ej: "desc")
-    # Lo guardamos en 'direccion_orden'
     direccion_orden = request.args.get("orden", "asc")
-    # -------------------------------------------------------------
 
-    # 3. Se los pasamos a la función de tu compañero
-    # Usamos los NOMBRES que él definió (ordenar, orden)
     juegos_finales = filtros.filtrar_y_ordenar(
         juegos, 
         genero=genero, 
