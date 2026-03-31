@@ -201,4 +201,20 @@ el archivo de la base de datos si tiene permisos de lectura y escritura, por end
 ```
 dentro de `confest.py` me devolvia una ruta inexistente, por ende no tiene permisos, una solucion rapida fue pasarle una ruta absoluta temporal en la cual le permite usar esa base de datos para los tests.
 
-(g) Decisiones de diseño: qué decisiones de diseño tomaron (por ejemplo estructura de datos, uso de filtros compartidos) y qué problemas encontraron y cómo los resolvieron.
+## Decisiones de Diseño y Arquitectura
+
+Algunas decisiones de diseño que tomamos fue el seguir una sintaxis y formateo de código similares a las funciones proveidas por la cátedra, por ejemplo manteniendo el uso de mensajes de HTTP tales como 200 (success).
+
+ Decidimos tener un manejo de errores robusto, devolviendo None en caso de fallos para evitar interrupciones bruscas a la app además de usar funciones try y catch. Otra fue el uso de la función random.choice para aleatorizar la sugerencia de juegos. Finalmente, una decisión muy importante fue el uso constante de funciones y estructuras lazy, adaptado en cada módulo a sus diferentes necesidades.
+
+Decidimos implementar una capa de persistencia completa usando SQLite para almacenar todos los datos correspondiente, ya que quisimos que la información se mantuviese aunque reiniciemos la app. Optamos por un almacén centralizado con estructuras de datos en memoria que se sincronizan con la base de datos mediante funciones de persistencia lazy.
+
+Para la integración con Wikidata usamos una carga lazy para obtener juegos solo cuando se necesitan. Tmbién un pipeline de mapeo de datos con funciones helper para buscar, filtrar y mapear entidades e intentamos minimizar las solicitudes a la API externa.
+
+En gestión de listas de juegos, usamos operaciones CRUD atómicas que validan todas las precondiciones antes de modificar datos, para asegurar consistencia y evitar datos erróneos o incompletos. Usamos timestamps automáticos para rastrear cuándo se agregan juegos y prevenimos los duplicados(idempotencia).
+
+El filtrado y ordenamiento lo diseñamos con responsabilidad única, reutilizable en múltiples partes del código, con mapeo flexible de campos para adaptarse a diferentes estructuras de datos, y operaciones no mutantes que crean nuevas listas en lugar de modificar las originales, para facilitar el debugging y evitar efectos secundarios.
+
+Para las sugerencias de juegos, decidimos una arquitectura modular con funciones helper en capas: Primero obtener candidatos, después filtrar por género opcional, y finalmente seleccionar aleatoriamente, devolviendo siempre detalles completos del juego para una mejor experiencia de usuario.
+
+En autenticación y seguridad, elegimos hashing de contraseñas con Werkzeug para protección fuerte, y gestión de tokens basada en UUID con expiración configurable, persistidos en la base de datos para evitar pérdida al reiniciar, además de separar credenciales en una tabla dedicada y forzar unicidad de nombres de usuario para mayor seguridad.
