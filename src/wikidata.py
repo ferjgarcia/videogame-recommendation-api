@@ -340,18 +340,23 @@ def buscar(q: str) -> list[dict] | None:
     """Busca en Wikidata por texto, filtra videojuegos, mapea y guarda en catálogo."""
     # Obtiene IDs candidatos
     ids_candidatos = _buscar_ids_wikidata(q)
-    if ids_candidatos is None: return None
-    if not ids_candidatos: return []
+    if ids_candidatos is None: 
+        return None
+    if not ids_candidatos: 
+        return []
 
     # Devuele solo los QIDs válidos
     video_game_ids = _filtrar_ids_videojuegos(ids_candidatos)
     
-    if video_game_ids is None: return None
-    if not video_game_ids: return []
+    if video_game_ids is None: 
+        return None
+    if not video_game_ids: 
+        return []
 
     # Obtiene las entidades completas de video_game_ids
     entidades = _entidades_completas_videojuegos(video_game_ids)
-    if entidades is None: return None
+    if entidades is None: 
+        return None
     
     labels = _obtener_labels(list(_colectar_ref_qids(entidades)))
     return _mapear_y_guardar_resultados(video_game_ids, entidades, labels)
@@ -412,14 +417,35 @@ def listar_o_buscar_juegos():
     Returns:
         Response: JSON con lista de juegos y 200; 502 si fuente=wikidata y falla la API.
     """
+    # 1. Obtenemos la lista base (ya sea de Wikidata o Local)
     juegos, error = _obtener_lista_juegos_para_get()
-    if error: return error
-    
+    if error:
+        return error
+
+    # 2. "SOLICITAMOS" los datos de la URL usando request.args.get()
+    # -------------------------------------------------------------
+    # 'genero' es opcional, si no está, devuelve None
     genero = request.args.get("genero")
-    ordenar_por = request.args.get("ordenar_por")
-    orden = request.args.get("orden", "asc")
     
-    juegos_finales = filtros.filtrar_y_ordenar(juegos, genero, ordenar_por, orden)
+    # 'ordenar_por' es lo que manda el test (ej: "lanzamiento")
+    # Lo guardamos en una variable que yo llamé 'ordenar_campo'
+    ordenar_campo = request.args.get("ordenar_por", "id") 
+    
+    # 'orden' es lo que manda el test (ej: "desc")
+    # Lo guardamos en 'direccion_orden'
+    direccion_orden = request.args.get("orden", "asc")
+    # -------------------------------------------------------------
+
+    # 3. Se los pasamos a la función de tu compañero
+    # Usamos los NOMBRES que él definió (ordenar, orden)
+    juegos_finales = filtros.filtrar_y_ordenar(
+        juegos, 
+        genero=genero, 
+        ordenar=ordenar_campo, 
+        orden=direccion_orden,
+        ordenes_validos=filtros.ORDEN_VALIDOS_CATALOGO
+    )
+
     return jsonify(juegos_finales), 200
 
 

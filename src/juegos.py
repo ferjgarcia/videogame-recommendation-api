@@ -124,17 +124,17 @@ def listar_juegos_usuario(usuario_id: int):
 
 
 def _validar_body_agregar_juego():
-    """Valida el body JSON de POST para agregar juego.
-
-    Returns:
-        (error_response, None) si hay error (400); (None, (juego_id, req)) si es válido.
-    """
-    if not request.json:
-        return (jsonify({"error": "Datos inválidos"}), 400), None
-    req = request.json
+    """Valida el body JSON de POST para agregar juego."""
+    
+    req = request.get_json(silent=True)
+    
+    if req is None:
+        return (jsonify({"error": "Datos inválidos: se esperaba JSON"}), 400), None
+    
     for key in ("juego_id", "tengo", "quiero", "jugado", "me_gusta"):
         if key not in req:
             return (jsonify({"error": f"Datos inválidos: falta {key}"}), 400), None
+            
     return None, (str(req["juego_id"]).strip(), req)
 
 
@@ -221,19 +221,18 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
     Returns:
         Response: JSON del ítem actualizado y 200; 404 si usuario o juego en lista no existe.
     """
+    req = request.get_json(silent=True) #pido los datos del campo y valido que sea json
+    if req is None:
+        return jsonify({"error": "Datos inválidos"}), 400
 
     #obtener la lista y ver si existe el juego en la lista
     lista, juego_existente = _lista_y_existente(usuario_id, juego_id)
-
+    
     if lista is None: 
         return jsonify({"error": "Usuario no encontrado "}), 404
     
     if juego_existente is None:
         return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
-    
-    req = request.json(silent=True) #pido los datos del campo y valido que sea json
-    if req is None:
-        return jsonify({"error": "Datos inválidos"}), 400
 
     campos_validos = ("tengo", "quiero", "jugado", "me_gusta")
     for campo in campos_validos:
