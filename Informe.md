@@ -192,15 +192,6 @@ En este proyecto docker nos facilita la instalacion de las dependencias en cualq
 ### ¿Cómo realizamos el debbugging?
 Como principal debugging usamos los `print` junto con el comando `pytest -s` para poder ver los valores que tomaban las variables en tiempo real a la hora de ejecutar el código, un método simple y eficaz que nos permitió corregir varios errores.
 
-## Problemas encontrados
-Al ejecutar los tests nos encontramos que tenia errores de que se intentaba escribir en la base de datos de solo lectura, pero ejecutando el siguiente comando:
-    ` ls -la instance/datos.db `
-el archivo de la base de datos si tiene permisos de lectura y escritura, por ende revisando los archivos dentro del directorio *tests*, vimos que en el arhivo `store.py` inicializa la DB en tiempo de import, lo que hace imposible configurarla desde los fixtures por eso al hacer 
-```
-    os.path.abspath(":memory:")
-```
-dentro de `confest.py` me devolvia una ruta inexistente, por ende no tiene permisos, una solucion rapida fue pasarle una ruta absoluta temporal en la cual le permite usar esa base de datos para los tests.
-
 ## Decisiones de Diseño y Arquitectura
 
 Algunas decisiones de diseño que tomamos fue el seguir una sintaxis y formateo de código similares a las funciones proveidas por la cátedra, por ejemplo manteniendo el uso de mensajes de HTTP tales como 200 (success).
