@@ -6,8 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 # Usar SQLite en memoria para tests (antes de importar la app/store)
-# os.environ.setdefault("LAB1_DATABASE", ":memory:")
-os.environ["LAB1_DATABASE"] = "/tmp/test_lab1.db"
+os.environ.setdefault("LAB1_DATABASE", ":memory:")
 
 import pytest
 import requests_mock
