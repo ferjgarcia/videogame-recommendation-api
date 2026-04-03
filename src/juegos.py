@@ -189,7 +189,7 @@ def agregar_juego_usuario(usuario_id: int):
         return jsonify({"error": "Usuario no encontrado "}), 404
 
     if juego_existente:
-        return jsonify({"error" : "El juego ya esta en la lista delusuario"}), 409
+        return jsonify({"error" : "El juego ya esta en la lista del usuario"}), 409
 
     if juego_id not in CATALOGO_JUEGOS:
         juego_wikidata = wikidata.obtener_juego(juego_id)
