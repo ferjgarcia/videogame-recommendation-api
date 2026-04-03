@@ -110,6 +110,7 @@ def _obtener_labels(qids: list[str]) -> dict[str, str]:
         "ids": "|".join(qids_unicos),
         "props": "labels",
         "languages": LANG,
+        "languagefallback": "true",
     }
 
     data = _request(params)
@@ -274,6 +275,7 @@ def _entidades_completas_videojuegos(video_game_ids: list[str]) -> dict | None:
         "action": "wbgetentities",
         "ids": "|".join(video_game_ids),
         "languages": LANG,
+        "languagefallback": "true",
         "props": "labels|descriptions|claims",
     }
     data = _request(params)
