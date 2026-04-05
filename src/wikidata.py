@@ -127,7 +127,7 @@ def _obtener_labels(qids: list[str]) -> dict[str, str]:
             primer_idioma = next(iter(labels.values()), {})
             nombre_final = primer_idioma.get("value", qid)
          
-        cache[qid] = label_val
+        cache[qid] = nombre_final
     return cache
 
 
