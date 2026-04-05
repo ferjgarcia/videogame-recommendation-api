@@ -238,16 +238,10 @@ def actualizar_juego_usuario(usuario_id: int, juego_id: str):
     if juego_existente is None:
         return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
     
-    # req = request.json(silent=True) #pido los datos del campo y valido que sea json
-    # if req is None:
-    #     return jsonify({"error": "Datos inválidos"}), 400
-
-
     campos_validos = ("tengo", "quiero", "jugado", "me_gusta")
     for campo in campos_validos:
         if campo in req:
             juego_existente[campo] = bool(req[campo])
-    #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
 
     _persist_listas()
 
@@ -274,11 +268,9 @@ def eliminar_juego_usuario(usuario_id: int, juego_id: str):
     
     if juego_existente is None:
         return jsonify({"error" : "El juego no se encuentra en la lista"}), 404
-    
-    #la variable req es un diccionario que contiene los datos que el usuario envio en formato json.
 
     #actualizo la lista eliminando el juego (item)
-    lista.remove(juego_existente) #lista.pop necesitaria un indice, no el objeto
+    lista.remove(juego_existente)
     _persist_listas()
 
     return jsonify({"mensaje": "Juego eliminado exitosamente"}), 200
