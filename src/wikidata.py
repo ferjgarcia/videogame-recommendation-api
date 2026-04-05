@@ -59,7 +59,20 @@ def _request(params: dict) -> dict | None:
     Returns:
         Dict con la respuesta JSON; None si hay error de red, timeout o JSON inválido.
     """
-    return None
+    params["format"] = "json"
+    headers = {"User-Agent": _get_user_agent()}
+    try:
+        response = requests.get(
+            WIKIDATA_BASE, 
+            params=params, 
+            headers=headers, 
+            timeout=WIKIDATA_TIMEOUT
+        )
+        if response.status_code != 200:
+            return None
+        return response.json()
+    except (requests.exceptions.RequestException, ValueError):
+        return None
 
 
 def _extraer_fecha(time_value: str) -> str:
@@ -88,7 +101,34 @@ def _obtener_labels(qids: list[str]) -> dict[str, str]:
     Returns:
         Dict qid -> valor del label (string).
     """
-    return {}
+    qids_unicos = [q for q in set(qids) if q]
+    if not qids_unicos:
+        return {}
+
+    params = {
+        "action": "wbgetentities",
+        "ids": "|".join(qids_unicos),
+        "props": "labels",
+        "languages": LANG,
+        "languagefallback": "true",
+    }
+
+    data = _request(params)
+    if not data:
+        return {}
+
+    entities = data.get("entities", {})
+    cache = {}
+    for qid, ent in entities.items():
+        labels = ent.get("labels", {})
+        nombre_final = qid
+
+        if labels:
+            primer_idioma = next(iter(labels.values()), {})
+            nombre_final = primer_idioma.get("value", qid)
+         
+        cache[qid] = nombre_final
+    return cache
 
 
 def _claim_value_id(claims: dict, prop: str) -> str:
@@ -172,6 +212,13 @@ def _es_videojuego(ent: dict) -> bool:
     Returns:
         True si es videojuego, False si no.
     """
+    claims = ent.get("claims", {})
+    if P_INSTANCE_OF not in claims:
+        return False
+    for claim in claims[P_INSTANCE_OF]:
+        val = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+        if isinstance(val, dict) and val.get("id") == VIDEO_GAME_QID:
+            return True
     return False
 
 
@@ -184,7 +231,11 @@ def _buscar_ids_wikidata(q: str) -> list[str] | None:
     Returns:
         Lista de Q-ids encontrados; None si falla la API; [] si sin resultados.
     """
-    return []
+    params = {"action": "wbsearchentities", "search": q, "language": LANG, "type": "item"}
+    data = _request(params)
+    if data is None:
+        return None
+    return [item["id"] for item in data.get("search", [])]
 
 
 def _filtrar_ids_videojuegos(ids: list[str]) -> list[str] | None:
@@ -196,7 +247,18 @@ def _filtrar_ids_videojuegos(ids: list[str]) -> list[str] | None:
     Returns:
         Lista de ids que son videojuegos; None si falla la API; [] si ninguno.
     """
-    return []
+    # Pido info de todos los IDs que encontramos
+    entities = _entidades_completas_videojuegos(ids)
+    if entities is None:
+        return None
+    
+    videojuegos_validos = []
+    for qid in ids:
+        entidad = entities.get(qid, {})
+        if _es_videojuego(entidad):
+            videojuegos_validos.append(qid)
+            
+    return videojuegos_validos
 
 
 def _entidades_completas_videojuegos(video_game_ids: list[str]) -> dict | None:
@@ -208,7 +270,17 @@ def _entidades_completas_videojuegos(video_game_ids: list[str]) -> dict | None:
     Returns:
         Dict qid -> entidad; None si falla la API; {} si la lista está vacía.
     """
-    return {}
+    if not video_game_ids:
+        return {}
+    params = {
+        "action": "wbgetentities",
+        "ids": "|".join(video_game_ids),
+        "languages": LANG,
+        "languagefallback": "true",
+        "props": "labels|descriptions|claims",
+    }
+    data = _request(params)
+    return data.get("entities", {}) if data else None
 
 
 def _colectar_ref_qids(entities: dict) -> set:
@@ -268,7 +340,29 @@ def buscar(q: str) -> list[dict] | None:
         Lista de juegos (dict con id, nombre, genero, etc.); None si falla la API;
         [] si no hay resultados o ninguno es videojuego.
     """
-    return []
+    """Busca en Wikidata por texto, filtra videojuegos, mapea y guarda en catálogo."""
+    # Obtiene IDs candidatos
+    ids_candidatos = _buscar_ids_wikidata(q)
+    if ids_candidatos is None: 
+        return None
+    if not ids_candidatos: 
+        return []
+
+    # Devuele solo los QIDs válidos
+    video_game_ids = _filtrar_ids_videojuegos(ids_candidatos)
+    
+    if video_game_ids is None: 
+        return None
+    if not video_game_ids: 
+        return []
+
+    # Obtiene las entidades completas de video_game_ids
+    entidades = _entidades_completas_videojuegos(video_game_ids)
+    if entidades is None: 
+        return None
+    
+    labels = _obtener_labels(list(_colectar_ref_qids(entidades)))
+    return _mapear_y_guardar_resultados(video_game_ids, entidades, labels)
 
 
 def obtener_juego(juego_id: str) -> dict | None:
@@ -281,6 +375,18 @@ def obtener_juego(juego_id: str) -> dict | None:
         Dict del juego (id, nombre, genero, lanzamiento, plataforma, descripcion);
         None si no existe o falla la API.
     """
+    if juego_id in CATALOGO_JUEGOS:
+        return CATALOGO_JUEGOS[juego_id]
+    
+    entidades = _entidades_completas_videojuegos([juego_id])
+    if entidades and juego_id in entidades:
+        ent = entidades[juego_id]
+        if _es_videojuego(ent):
+            labels = _obtener_labels(list(_colectar_ref_qids({juego_id: ent})))
+            juego = _mapear_entidad(ent, labels)
+            CATALOGO_JUEGOS[juego_id] = juego
+            _persist_catalogo()
+            return juego
     return None
 
 
@@ -307,14 +413,26 @@ def _obtener_lista_juegos_para_get() -> tuple[list[dict] | None, tuple | None]:
 
 
 def listar_o_buscar_juegos():
-    """Handler GET /juegos: listar catálogo o buscar por q con fuente local o wikidata.
+    juegos, error = _obtener_lista_juegos_para_get()
+    if error:
+        return error
 
-    Query params: q (opcional), fuente (local|wikidata), genero, ordenar, orden.
+    genero = request.args.get("genero")
+    
+    # Intentamos obtener 'ordenar', si no por 'id'
+    ordenar_campo = request.args.get("ordenar") or "id"
+    
+    direccion_orden = request.args.get("orden", "asc")
 
-    Returns:
-        Response: JSON con lista de juegos y 200; 502 si fuente=wikidata y falla la API.
-    """
-    return jsonify([])
+    juegos_finales = filtros.filtrar_y_ordenar(
+        juegos, 
+        genero=genero, 
+        ordenar=ordenar_campo, 
+        orden=direccion_orden,
+        ordenes_validos=filtros.ORDEN_VALIDOS_CATALOGO
+    )
+
+    return jsonify(juegos_finales), 200
 
 
 def obtener_juego_endpoint(juego_id: str):
@@ -326,4 +444,7 @@ def obtener_juego_endpoint(juego_id: str):
     Returns:
         Response: JSON del juego y 200; 404 si no encontrado o falla la API.
     """
-    return jsonify({"error": "No implementado"}), 501
+    juego = obtener_juego(juego_id)
+    if not juego:
+        return jsonify({"error": "No encontrado"}), 404
+    return jsonify(juego), 200

@@ -14,11 +14,13 @@ from __future__ import annotations
 import os
 from uuid import uuid4
 
+import werkzeug
 from flask import jsonify
 
 from . import auth_common
 from .store import guardar_credenciales, actualizar_token
 
+from datetime import datetime, timedelta, timezone
 
 def _token_ttl_minutes() -> int:
     """TTL de tokens en minutos (default 60).
@@ -55,7 +57,8 @@ def registrar_usuario_auth():
     usuario = auth_common.crear_usuario_basico(nombre)
 
     # INSEGURO: password_hash == password en texto plano.
-    password_hash = password
+    # CORREGIDO
+    password_hash =  werkzeug.security.generate_password_hash(password)
     guardar_credenciales(usuario["id"], username, password_hash)
 
     return jsonify(usuario), 201
@@ -80,14 +83,18 @@ def login():
     assert cred is not None
 
     # INSEGURO: compara texto plano.
-    if cred["password_hash"] != password:
+    if not werkzeug.security.check_password_hash(cred["password_hash"], password):
         return jsonify({"error": "Credenciales inválidas"}), 401
 
     token = uuid4().hex
-    # INCOMPLETO: no se setea expiración real; queda NULL.
-    actualizar_token(cred["usuario_id"], token, None)
 
-    return jsonify({"token": token})
+    #Le damos una expiracion al token para que no quede en NULL
+    token_expira_en = _token_ttl_minutes()
+    fecha_expiracion = datetime.now(timezone.utc) + timedelta(minutes=token_expira_en)
+
+    actualizar_token(cred["usuario_id"], token, fecha_expiracion)
+
+    return jsonify({"token": token}), 200
 
 
 def obtener_usuario_actual() -> int | None:
@@ -102,6 +109,21 @@ def obtener_usuario_actual() -> int | None:
     data = auth_common.obtener_datos_token(token)
     if data is None:
         return None
+    
+    expira_en_ = data.get("token_expira_en")
+    if not expira_en_ :
+       return None
+  
+    try:
+       expira_en = datetime.fromisoformat(expira_en_)
+       if expira_en.tzinfo is None:
+        expira_en = expira_en.replace(tzinfo=timezone.utc)
+    except ValueError:
+       return None
+
+    # si ya paso fecha de expiracion, el token se vencio
+    if datetime.now(timezone.utc) > expira_en:
+       return None
 
     usuario_id = data.get("usuario_id")
     return int(usuario_id) if usuario_id is not None else None
