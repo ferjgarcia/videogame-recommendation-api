@@ -121,11 +121,12 @@ def _obtener_labels(qids: list[str]) -> dict[str, str]:
     cache = {}
     for qid, ent in entities.items():
         labels = ent.get("labels", {})
-        label_val = qid
-        if LANG in labels:
-            label_val = labels[LANG].get("value", qid)
-        elif "en" in labels:
-            label_val = labels["en"].get("value", qid)
+        nombre_final = qid
+
+        if labels:
+            primer_idioma = next(iter(labels.values()), {})
+            nombre_final = primer_idioma.get("value", qid)
+         
         cache[qid] = label_val
     return cache
 
