@@ -181,7 +181,8 @@ La API cumple con el contrato definido en `openapi.yaml`. Estos son los endpoint
 
 Para documentación interactiva, visita `http://localhost:5000/docs` con la API corriendo.
 
-## ENLACE AL VIDEO:
+## ENLACE AL VIDEO DEL LABORATORIO-1 DE REDES Y SISTEMAS DISTRIBUIDOS: 
+[![Video elicasion del Lab 1](https://img.youtube.com/vi/MTWMm_NRSjk/0.jpg)](https://youtu.be/MTWMm_NRSjk)
 
 ## Configuración y uso
 
