@@ -181,7 +181,7 @@ La API cumple con el contrato definido en `openapi.yaml`. Estos son los endpoint
 
 Para documentación interactiva, visita `http://localhost:5000/docs` con la API corriendo.
 
-## ENLACE AL VIDEO:
+## ENLACE AL VIDEO: https://youtu.be/MTWMm_NRSjk?si=_pCvqgnDDBE1-r-a
 
 ## Configuración y uso
 
